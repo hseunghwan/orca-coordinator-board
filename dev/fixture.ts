@@ -44,6 +44,7 @@ export function fixtureSnapshot() {
       { ...base("s-bundle", "editor", "번들 크기 줄이기"), lane: "review", status: "idle", activityAt: minutes(25), detail: "세션 결과 확인 필요" },
       { ...base("s-links", "docs", "링크 검사"), lane: "idle", status: "idle", evidenceId: "e1", activityAt: minutes(60), detail: "다음 요청 대기" },
       { ...base("s-search", "docs", "검색 UI"), lane: "running", status: "running", activityAt: minutes(3), detail: "작업 중" },
+      { ...base("s-release", "docs", "릴리스 노트 정리"), lane: "idle", status: "closed", activityAt: minutes(45), detail: "대화 종료" },
     ],
     clarifications: [
       { cardKey: JSON.stringify(["session", "billing", "s-webhook", "v3"]), messageId: "00000000-0000-4000-8000-000000000001", recipientId: "s-webhook",
@@ -146,6 +147,9 @@ export function fixtureSessionLinks() {
     entry("s-refund", "환불 API 문서", "billing", "환불-api-문서"),
   ];
 }
+
+// Sessions an Orca bot owns (board.bot-sessions): the board leaves their results to the bot.
+export const fixtureBotSessions: Record<string, string> = { "s-release": "helper-bot" };
 
 // The coordinator joins the board only when a harness page asks for one.
 export const coordinatorSession = { ...base("s-coord", "billing", "코디네이터"), lane: "idle" as const, status: "idle", activityAt: minutes(2), detail: "다음 요청 대기" };

@@ -11,7 +11,8 @@ import type { ReplyEntry } from "../paseo/shared/reply-history";
 import type { TrackedDecision } from "../paseo/shared/tracked-decisions";
 import type { OpenSession } from "./board-layout";
 import { EditNote } from "./note-editor";
-import { workStatus } from "./board-model";
+import { botStatus, workStatus } from "./board-model";
+import { BotSessionsContext } from "./bot-sessions";
 import { WorkItemsContext } from "./work-items";
 import { ReplyCard } from "./reply-history";
 import { TrackedSessionChips, type TrackedSessionLinks } from "./tracked-session-chips";
@@ -37,6 +38,7 @@ export function CardView({ card, open, sessionHostLabel }: { card: Card; open: O
   const { session, note } = card;
   const item = useContext(WorkItemsContext).get(session.id);
   const tracked = workStatus(item, card.lane, t);
+  const managed = botStatus(useContext(BotSessionsContext).get(session.id), card.lane, t);
   const fact = session.boardFact;
   const question = session.decision?.question;
   const displayedQuestion = session.decision?.source === "permission" && question ? sessionDetail(question, t)
@@ -55,8 +57,8 @@ export function CardView({ card, open, sessionHostLabel }: { card: Card; open: O
       </span>
       <span className="muted sm ellipsis" style={{ width: "100%" }}>
         {card.lane === "human" ? t("내 답을 기다리는 중", "Waiting for my decision")
-          : tracked ? tracked
-          : session.detail ? sessionDetail(session.detail, t) : laneLabel(card.lane, t)}
+          : managed ?? tracked
+          ?? (session.detail ? sessionDetail(session.detail, t) : laneLabel(card.lane, t))}
       </span>
       {!!sessionHostLabel && <span className="muted sm">{t("실행 호스트", "Host")} · {sessionHostLabel}</span>}
     </button>
@@ -68,7 +70,7 @@ export function CardView({ card, open, sessionHostLabel }: { card: Card; open: O
         <p className="muted sm">{t("확인 근거", "Source")} · {fact.source}</p>
       </div>}
       <p className="muted sm">{[session.sourceProjectTitle && t(`원래 소속 ${session.sourceProjectTitle}`, `From ${session.sourceProjectTitle}`), session.workspaceTitle, runtime].filter(Boolean).join(" · ")}</p>
-      {!!session.detail && !detailIsQuestion && <Markdown source={sessionDetail(session.detail, t)} muted />}
+      {!!session.detail && !detailIsQuestion && !managed && <Markdown source={sessionDetail(session.detail, t)} muted />}
       {!!displayedQuestion && note?.text !== question && <Markdown source={displayedQuestion} />}
       {item && <div style={{ ...column, gap: 3 }}>
         <p className="muted sm">{t("작업", "Work")} · {item.title}{tracked ? " · " + tracked : ""}</p>

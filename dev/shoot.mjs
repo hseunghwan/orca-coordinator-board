@@ -165,6 +165,8 @@ const shots = [
   ["hosts-dark-narrow", "theme=dark&hosts=1" + press("설정"), 520, 1400],
   ["hosts-fail-light-narrow", "theme=light&hosts=fail" + press("설정"), 520, 1400],
   ["hosts-unknown-dark-wide", "theme=dark" + press("설정"), 1280, 1100],
+  ["bot-progress-light-wide", "theme=light" + press("진행", "#릴리스 노트 정리 · 상세"), 1280, 1600],
+  ["bot-matrix-en-dark-wide", "theme=dark&lang=en&view=matrix" + press("#docs-site · Idle"), 1280, 1300],
   ["note-add-light-wide", "theme=light" + press("진행", "#결제 대시보드 리팩터링 · 상세", "기록 추가"), 1280, 900],
   ["note-add-dark-narrow", "theme=dark" + press("진행", "#결제 대시보드 리팩터링 · 상세", "기록 추가"), 520, 1000],
   ["note-agent-dark-wide", "theme=dark" + press("진행", "#링크 검사 · 상세", "기록 편집"), 1280, 900],
