@@ -15,6 +15,7 @@ import { restoreClarifiedDecision } from "./clarifications";
 import { sessionReplyMessage } from "./decision-message";
 import { canReceiveBoardInput, discoverSessions } from "./discovery";
 import { isCurrentMembership, managedSessions } from "./session-links";
+import { unmanagedCoordinatorRow } from "./coordinator-card";
 import { SessionPhotoStore } from "../paseo/server/session-photos";
 import { describePhotos, photoReceiptId } from "../paseo/server/reply-photos";
 import { photoFiles } from "./photo-files";
@@ -71,9 +72,11 @@ export function decorateDecision(row: SessionRow, note: Note | undefined, prefs:
   }
 }
 
+/** The coordinator's own card may sit outside the managed projects (./coordinator-card.ts); its row is checked when read. */
 function requireScope(scope: Preferences, input: DecisionInput) {
   const recipient = input.action === "coordinate" ? scope.coordinator : input.sessionId;
-  if (!scope.projects.includes(input.projectId) || !recipient || recipient !== input.recipientId) throw Error(changed);
+  const ownCard = input.sessionId === scope.coordinator;
+  if (!(scope.projects.includes(input.projectId) || ownCard) || !recipient || recipient !== input.recipientId) throw Error(changed);
 }
 
 function messageUuid(key: string) {
@@ -132,8 +135,12 @@ export class DecisionSender {
     const receipt: Receipt = { ok: true, recipientId: input.recipientId, messageId };
     const rows = await discoverSessions(paseo);
     const managed = managedSessions(rows, this.store.read());
-    const row = managed.find(r => r.id === input.sessionId && r.projectId === input.projectId);
-    const destination = managed.find(r => r.id === input.recipientId) ??
+    const own = unmanagedCoordinatorRow(rows, this.store.read());
+    const row = managed.find(r => r.id === input.sessionId && r.projectId === input.projectId) ??
+      (own?.id === input.sessionId && own.projectId === input.projectId ? own : undefined);
+    // On the coordinator's own card every recipient is the coordinator itself.
+    const onBoard = (session: SessionRow, current: Preferences) => isCurrentMembership(session, current) || (session === own && session.id === current.coordinator);
+    const destination = managed.find(r => r.id === input.recipientId) ?? (row === own && input.recipientId === own?.id ? own : undefined) ??
       (isManagedCoordinator(scope, input.recipientId) ? rows.find(r => r.id === input.recipientId) : undefined);
     if (!row || !destination) throw Error(changed);
     if (earlier) {
@@ -148,7 +155,7 @@ export class DecisionSender {
       const outcome = await this.fleet.reconcile(messageId);
       const latestScope = this.store.read();
       requireScope(latestScope, input);
-      if (!isCurrentMembership(row, latestScope) || (!isCurrentMembership(destination, latestScope) && !isManagedCoordinator(latestScope, destination.id))) throw Error(changed);
+      if (!onBoard(row, latestScope) || (!onBoard(destination, latestScope) && !isManagedCoordinator(latestScope, destination.id))) throw Error(changed);
       if (outcome?.status === "delivered") {
         this.finish(input, messageId, requestId);
         return receipt;
@@ -175,7 +182,7 @@ export class DecisionSender {
     let text = "";
     this.store.change(current => {
       requireScope(current, input);
-      if (!isCurrentMembership(row, current) || (!isCurrentMembership(destination, current) && !isManagedCoordinator(current, destination.id))) throw Error(changed);
+      if (!onBoard(row, current) || (!onBoard(destination, current) && !isManagedCoordinator(current, destination.id))) throw Error(changed);
       const judgment = current.judgments[row.id];
       Object.assign(row, classify(evidence, row, judgment?.projectId === row.projectId ? judgment : undefined, row.id === current.coordinator), { evidenceId: evidence.id });
       decorateDecision(row, note, current, evidence, this.escalation(row.id));
@@ -215,7 +222,7 @@ export class DecisionSender {
       const delivery = current.decisionReceipts[messageId];
       delivery.status = "sent";
       if (requestId !== messageId) current.decisionReceipts[requestId] = { ...delivery, messageId };
-      if (input.action === "reply" && current.projects.includes(input.projectId) && current.answers[input.sessionId]?.version === delivery.beforeAnswer) {
+      if (input.action === "reply" && (current.projects.includes(input.projectId) || input.sessionId === current.coordinator) && current.answers[input.sessionId]?.version === delivery.beforeAnswer) {
         current.answers[input.sessionId] = { version: input.version, noteRevision: delivery.noteRevision };
       }
     });
