@@ -7,7 +7,7 @@
 **Every agent session that is waiting on you, in one place.**<br>
 An [Orca](https://github.com/stablyai/orca) plugin that groups your agent sessions by project and lifts the ones that need a human (a question, a permission, a pull request ready to merge) onto a single board you can answer from.
 
-[![Orca plugin](https://img.shields.io/badge/Orca-plugin-1e2a4a)](https://github.com/stablyai/orca-community-plugins)
+[![Orca community plugin](https://img.shields.io/badge/Orca-community%20plugin-1e2a4a)](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
 [![Orca >= 1.4.259](https://img.shields.io/badge/orca-%3E%3D1.4.259-ffb020)](https://github.com/stablyai/orca)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Based on paseo-coordinator-board](https://img.shields.io/badge/based%20on-paseo--coordinator--board-555)](https://github.com/devbrother2024/paseo-coordinator-board)
@@ -49,7 +49,7 @@ Run five or ten coding agents at once and the bottleneck becomes you: one is ask
 
 Requires Orca 1.4.259 or later.
 
-**From the plugin directory:** open Orca → **Settings → Plugins**, find **Coordinator Board** in the community catalog and install it.
+**From the plugin directory:** open Orca → **Settings → Plugins**, find **Coordinator Board** in the community catalog and install it. See its [directory page](https://orca.dev/plugins/hseunghwan/orca-coordinator-board).
 
 **From the command line:**
 

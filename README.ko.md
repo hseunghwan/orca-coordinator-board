@@ -7,7 +7,7 @@
 **나를 기다리는 에이전트 세션을 한곳에.**<br>
 [Orca](https://github.com/stablyai/orca) 에이전트 세션을 프로젝트별로 모으고, 사람이 답하거나 승인해야 할 세션(질문, 권한 요청, 병합할 PR)을 보드 하나에 올려 그 자리에서 답하게 하는 Orca 플러그인입니다.
 
-[![Orca plugin](https://img.shields.io/badge/Orca-plugin-1e2a4a)](https://github.com/stablyai/orca-community-plugins)
+[![Orca community plugin](https://img.shields.io/badge/Orca-community%20plugin-1e2a4a)](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
 [![Orca >= 1.4.259](https://img.shields.io/badge/orca-%3E%3D1.4.259-ffb020)](https://github.com/stablyai/orca)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Based on paseo-coordinator-board](https://img.shields.io/badge/based%20on-paseo--coordinator--board-555)](https://github.com/devbrother2024/paseo-coordinator-board)
@@ -49,7 +49,7 @@
 
 Orca 1.4.259 이상이 필요합니다.
 
-**플러그인 목록에서:** Orca에서 **Settings → Plugins**를 열고, 커뮤니티 카탈로그에서 **Coordinator Board**를 찾아 설치합니다.
+**플러그인 목록에서:** Orca에서 **Settings → Plugins**를 열고, 커뮤니티 카탈로그에서 **Coordinator Board**를 찾아 설치합니다. 목록 페이지: [orca.dev/plugins](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
 
 **명령줄에서:**
 
