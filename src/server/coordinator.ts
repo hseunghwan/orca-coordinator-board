@@ -8,7 +8,8 @@ import type { PluginHandlerContext } from "../orca";
 import type { OrcaCli } from "../orca/cli";
 import type { Command } from "../channel/names";
 import type { NoteStore } from "../paseo/server/notes";
-import { isManagedCoordinator, judgment, type PreferenceStore } from "../paseo/server/preferences";
+import { isManagedCoordinator, judgment, type Preferences, type PreferenceStore } from "../paseo/server/preferences";
+import { openAgentQuestion } from "./coordinator-card";
 import { ConversationReader } from "./conversation";
 import { discoverSessions } from "./discovery";
 import { isCurrentMembership, managedSessions } from "./session-links";
@@ -35,10 +36,22 @@ const reportInput = z.object({
   text: z.string().trim().min(1).max(2000),
 });
 
-export function recordReport(store: NoteStore, sessionId: string, report: z.infer<typeof reportInput>) {
+const personHeld = "A person has a record on this card";
+const questionOpen = "Your earlier question on this card is still open, and the card holds one question until a person answers it";
+
+/**
+ * A card holds one note, so a report never replaces a person's record or an agent question no reply has answered:
+ * either would leave the board unseen. The refusal says why, and the command exits with an error.
+ * held: why the card note stayed, for a caller whose work item took the report anyway.
+ */
+export function recordReport(store: NoteStore, sessionId: string, report: z.infer<typeof reportInput>,
+  answers: Preferences["answers"] = {}): ToolResult & { held?: string } {
   const current = store.visible(new Set([sessionId]))[sessionId];
   if (current && current.kind !== "clear" && current.origin !== "agent") {
-    return { isError: true, text: "A person has a record on this card. Leave your update in the session." };
+    return { isError: true, held: personHeld, text: personHeld + ". Leave your update in the session." };
+  }
+  if (openAgentQuestion(current, answers, sessionId)) {
+    return { isError: true, held: questionOpen, text: questionOpen + ". Report again after the answer arrives, and keep any other question in the session meanwhile." };
   }
   const result = store.update({
     sessionId, ...report, expectedRevision: current?.revision ?? 0,
@@ -119,8 +132,8 @@ export function coordinatorCommands(prefs: PreferenceStore, reader: Conversation
     // The work item hears the report first and on its own: the card note is a display a person may hold, the
     // work item's phase is the record, and a person's note must not swallow a worker's done.
     const tracked = scope.coordinator !== agent.id && !!work?.reported(agent.id, input);
-    const result = recordReport(notes, agent.id, input);
-    if (result.isError && tracked) return { text: "Recorded the report on your board work item. A person has a record on this card, so the card note was left as is." };
+    const { held, ...result } = recordReport(notes, agent.id, input, scope.answers);
+    if (held && tracked) return { text: "Recorded the report on your board work item. " + held + ", so the card note was left as is." };
     return result;
   });
   return { read, classify, report, ...served };

@@ -23,6 +23,7 @@ import { ConversationReader, excerpt } from "./conversation";
 import { decorateDecision, DecisionSender } from "./decisions";
 import { ClarificationSender, clarificationHistory, restoreClarifiedDecision } from "./clarifications";
 import { isCurrentMembership, managedSessions, registerSessionLinks, releaseUnmanagedCoordinator } from "./session-links";
+import { coordinatorQuestionRow } from "./coordinator-card";
 import { ProjectPullRequests } from "./prs";
 import { MergeNotifications } from "./merge-notifications";
 import type { Command } from "../channel/names";
@@ -137,13 +138,13 @@ export function contribute(server: PluginServerContext, fleet: Fleet, dataDir: s
       })(),
       catalogRead.then(({ projects }) => prs.read(paseo, { projects, refresh:refreshPulls })),
     ]);
-    const { choices, sessions, evidence, coordinatorRow } = sessionView;
+    const { choices, sessions, evidence, coordinatorRow, ownCard } = sessionView;
     const latest = prefs.read();
     // Loading the board should not wait on an idle check or a provider turn.
     if (Object.values(latest.pullMergeHistory).some(entry => entry.pullMerge.notification?.status === "queued")) {
       void mergeNotifications.resume(paseo).catch(() => console.warn("Could not resume queued merge notifications."));
     }
-    const visible = sessions.filter(row => isCurrentMembership(row, latest));
+    const visible = sessions.filter(row => isCurrentMembership(row, latest) || (row === ownCard && row.id === latest.coordinator));
     for (const row of visible) {
       if (reporting.enabled(row.id)) row.reporting = true;
       else delete row.reporting;
@@ -211,6 +212,9 @@ export function contribute(server: PluginServerContext, fleet: Fleet, dataDir: s
     }
     const titles = new Map([...choices].map(([id, p]) => [id, p.title]));
     const sessions = managedSessions(rows, scope, titles);
+    // The coordinator's own question is a decision even from outside the managed projects (./coordinator-card.ts).
+    const ownCard = scope.coordinator ? coordinatorQuestionRow(rows, scope, notes.visible(new Set([scope.coordinator]))[scope.coordinator]) : undefined;
+    if (ownCard) sessions.push(ownCard);
     const evidence = await reader.decorate(paseo, sessions, scope);
     const coordinatorRow = rows.find(row => row.id === scope.coordinator);
     if (coordinatorRow && !sessions.some(row => row.id === coordinatorRow.id)) {
@@ -236,7 +240,7 @@ export function contribute(server: PluginServerContext, fleet: Fleet, dataDir: s
         // Fall back to Orca's current state when the transcript is unavailable.
       }
     }
-    return { choices, sessions, evidence, coordinatorRow };
+    return { choices, sessions, evidence, coordinatorRow, ownCard };
   }
   const reads = new SnapshotReads<Awaited<ReturnType<typeof buildSnapshot>>>(() => {
     const { projects, sessionLinks, coordinator, projectRepositories } = prefs.read();
