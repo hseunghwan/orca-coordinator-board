@@ -7,7 +7,7 @@
 **所有在等你的智能体会话，集中在一处。**<br>
 一个 [Orca](https://github.com/stablyai/orca) 插件：按项目归集你的智能体会话，把需要人来处理的事项（提问、权限请求、可合并的 PR）放到同一块看板上，并让你在原地直接回复。
 
-[![Orca plugin](https://img.shields.io/badge/Orca-plugin-1e2a4a)](https://github.com/stablyai/orca-community-plugins)
+[![Orca community plugin](https://img.shields.io/badge/Orca-community%20plugin-1e2a4a)](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
 [![Orca >= 1.4.259](https://img.shields.io/badge/orca-%3E%3D1.4.259-ffb020)](https://github.com/stablyai/orca)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Based on paseo-coordinator-board](https://img.shields.io/badge/based%20on-paseo--coordinator--board-555)](https://github.com/devbrother2024/paseo-coordinator-board)
@@ -49,7 +49,7 @@
 
 需要 Orca 1.4.259 或更高版本。
 
-**从插件目录安装：** 在 Orca 中打开 **Settings → Plugins**，在社区目录中找到 **Coordinator Board** 并安装。
+**从插件目录安装：** 在 Orca 中打开 **Settings → Plugins**，在社区目录中找到 **Coordinator Board** 并安装。目录页面：[orca.dev/plugins](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
 
 **通过命令行安装：**
 

@@ -7,7 +7,7 @@
 **あなたを待っているエージェントセッションを、ひとつの場所に。**<br>
 [Orca](https://github.com/stablyai/orca) のエージェントセッションをプロジェクトごとにまとめ、人の判断が必要なもの(質問、権限リクエスト、マージできる PR)をひとつのボードに集めて、その場で返答できるようにする Orca プラグインです。
 
-[![Orca plugin](https://img.shields.io/badge/Orca-plugin-1e2a4a)](https://github.com/stablyai/orca-community-plugins)
+[![Orca community plugin](https://img.shields.io/badge/Orca-community%20plugin-1e2a4a)](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
 [![Orca >= 1.4.259](https://img.shields.io/badge/orca-%3E%3D1.4.259-ffb020)](https://github.com/stablyai/orca)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Based on paseo-coordinator-board](https://img.shields.io/badge/based%20on-paseo--coordinator--board-555)](https://github.com/devbrother2024/paseo-coordinator-board)
@@ -49,7 +49,7 @@
 
 Orca 1.4.259 以降が必要です。
 
-**プラグイン一覧から:** Orca で **Settings → Plugins** を開き、コミュニティカタログから **Coordinator Board** を探してインストールします。
+**プラグイン一覧から:** Orca で **Settings → Plugins** を開き、コミュニティカタログから **Coordinator Board** を探してインストールします。掲載ページ: [orca.dev/plugins](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
 
 **コマンドラインから:**
 
