@@ -25,7 +25,7 @@ Run five or ten coding agents at once and the bottleneck becomes you: one is ask
 ## Features
 
 - **One decision queue.** Permission requests, questions, sessions that ended with a request for confirmation, and reviewable PRs, ordered by urgency and then by how long they have waited.
-- **Sessions an Orca bot owns.** The bot judges their results, so a finished one never waits for your review. Its card says **Managed by bot** with the bot's name. Only its permission requests reach your decisions.
+- **Sessions an Orca bot owns.** The bot judges their results, so a finished one never waits for your review. Its card says **Managed by bot** with the bot's name. Only its permission requests reach your decisions. A bot can hand coding work to the coordinator as Orca mail, at the address the board keeps in `~/.orca-coordinator-board/coordinator.json`; the coordinator assigns it like any other work and replies once the result is verified. [Instructions for the bot](docs/bot-handoff.md).
 - **Answer in place.** Reply cards show the session's recent output and the coordinator's recommendation. Option buttons fill the reply; you read it, edit it and press send (⌘/Ctrl+Enter).
 - **Three views.** **Inbox** (list and detail), **Focus** (one decision at a time, with `J` / `K` / `S` shortcuts) and **Matrix** (projects against session states).
 - **Sidebar panel.** The same focus cards in Orca's right sidebar, answerable without leaving your editor. A status bar item shows how many decisions are waiting.

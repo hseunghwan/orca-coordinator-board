@@ -250,6 +250,7 @@ export function activateWith(orca: OrcaWorkerApi, deps: WorkerDeps): () => void 
       if (seen !== null && now !== seen) changed()
       seen = now
       observe({ kind: 'world', world })
+      try { board.publishCoordinator(world) } catch (error) { orca.log(`coordinator address write failed: ${error instanceof Error ? error.message : String(error)}`) }
       void board.watchWork(world).then((moved) => { if (moved) changed() }, (error: unknown) => orca.log(`work item check failed: ${error instanceof Error ? error.message : String(error)}`))
       void board.resumeWaiting().then((checked) => { if (checked) changed() }, (error: unknown) => orca.log(`queued reply check failed: ${error instanceof Error ? error.message : String(error)}`))
     } catch {
