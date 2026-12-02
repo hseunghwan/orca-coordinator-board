@@ -7,6 +7,7 @@
 // home's project is never a project choice; its coordinator stays known as the board's coordinator.
 // board.focus-cards (Orca only) gives the sidebar panel the Focus queue as cards (../focus-cards.ts).
 // board.bot-sessions (Orca only) names the sessions in workspaces an Orca bot owns, for the cards to say so.
+// publishCoordinator keeps coordinator.json on the coordinator's live address for a bot's handoff (./coordinator-address.ts).
 import { join } from "node:path";
 import type { Fleet, PluginHandlerContext, PluginServerContext } from "../orca";
 import type { ReplyEntry } from "../paseo/shared/reply-history";
@@ -37,6 +38,7 @@ import { photoFiles } from "./photo-files";
 import { ProjectIcons } from "./project-icons";
 import { HostWatch } from "./hosts";
 import { boardBotSessions, boardHosts, boardWorkItems, boardWorkSettings, focusCards as boardFocusCards, setWorkSettings } from "../contract";
+import { coordinatorAddress, publishCoordinatorAddress } from "./coordinator-address";
 import { escalationQuestion, WorkItemStore, workItemView, type WorkEvent } from "./work-items";
 import { verifyTool, WorkNotices } from "./work-notices";
 import { focusCards } from "../focus-cards";
@@ -468,6 +470,8 @@ export function contribute(server: PluginServerContext, fleet: Fleet, dataDir: s
     count: () => reads.count(() => buildSnapshot(fleet.paseo)),
     configured: () => prefs.read().projects.length > 0,
     coordinator: () => prefs.read().coordinator,
+    /** Writes the coordinator's live address for agents outside the board; true when it changed. */
+    publishCoordinator: (world: World) => publishCoordinatorAddress(join(dataDir, "coordinator.json"), coordinatorAddress(prefs.read().coordinator, world)),
     /** The coordinator and worker launches the agent.launch.before hook should give their permission mode. */
     pendingLaunches: () => [...[lifecycle.pendingLaunch()].filter(l => !!l), ...workers.pending()],
     /** Names the started coordinator and workers once their terminals report a session. */
