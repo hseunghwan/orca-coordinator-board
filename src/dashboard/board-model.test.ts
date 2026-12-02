@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { Snapshot } from "../paseo/client/model";
 import { trackedDecisionSchema } from "../paseo/shared/tracked-decisions";
 import { sessionRowKey } from "../paseo/client/decision-receipts";
-import { boardModel, shownViewMode, shownViewModes, toggleFilter, workLane, workStatus } from "./board-model";
+import { boardModel, botStatus, shownViewMode, shownViewModes, toggleFilter, workLane, workStatus } from "./board-model";
 
 const NOW = Date.parse("2026-11-26T12:00:00Z");
 const t = (ko: string) => ko;
@@ -127,3 +127,11 @@ test('stale work and the done check read as something to check, with the reason'
   expect(workStatus(asked, 'review', t)).toBe('완료 후보 · PR이 병합됐지만 완료 보고가 없습니다 · 세션에 물었습니다')
   expect(workStatus({ ...asked, candidate: { reason: 'pr-closed' as const, at: 2 } }, 'review', t)).toBe('완료 후보 · PR이 병합되지 않고 닫혔습니다')
 })
+
+test("a session its bot manages says so in either language, unless it waits on a person's decision", () => {
+  const english = (_ko: string, en: string) => en;
+  expect(botStatus("helper-bot", "idle", t)).toBe("봇이 관리 · helper-bot");
+  expect(botStatus("helper-bot", "running", english)).toBe("Managed by bot · helper-bot");
+  expect(botStatus("helper-bot", "human", t)).toBeNull();
+  expect(botStatus(undefined, "idle", t)).toBeNull();
+});

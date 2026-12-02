@@ -34,6 +34,7 @@ const en: Record<string, string> = {
   "세션 결과 확인 필요": "Session result needs review",
   "링크 검사": "Link check",
   "검색 UI": "Search UI",
+  "릴리스 노트 정리": "Release notes cleanup",
   "정산 배치는 몇 시에 도나요?": "When does the settlement batch run?",
   "매일 02:00에 돕니다. 마지막 재시도 간격(6시간)과 겹칠 수 있습니다.": "Daily at 02:00. It can overlap the last retry interval (6 hours).",
   "TTL을 올리면 저장소 용량은 얼마나 늘어나요?": "How much storage does a longer TTL add?",

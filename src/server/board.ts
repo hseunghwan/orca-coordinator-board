@@ -6,6 +6,7 @@
 // flag (./reporting.ts, as Orca has no agent metadata) are saved as Paseo saves them. The coordinator
 // home's project is never a project choice; its coordinator stays known as the board's coordinator.
 // board.focus-cards (Orca only) gives the sidebar panel the Focus queue as cards (../focus-cards.ts).
+// board.bot-sessions (Orca only) names the sessions in workspaces an Orca bot owns, for the cards to say so.
 import { join } from "node:path";
 import type { Fleet, PluginHandlerContext, PluginServerContext } from "../orca";
 import type { ReplyEntry } from "../paseo/shared/reply-history";
@@ -35,7 +36,7 @@ import { NotSent, TrackedDecisionStore } from "./tracked-decisions";
 import { photoFiles } from "./photo-files";
 import { ProjectIcons } from "./project-icons";
 import { HostWatch } from "./hosts";
-import { boardHosts, boardWorkItems, boardWorkSettings, focusCards as boardFocusCards, setWorkSettings } from "../contract";
+import { boardBotSessions, boardHosts, boardWorkItems, boardWorkSettings, focusCards as boardFocusCards, setWorkSettings } from "../contract";
 import { escalationQuestion, WorkItemStore, workItemView, type WorkEvent } from "./work-items";
 import { verifyTool, WorkNotices } from "./work-notices";
 import { focusCards } from "../focus-cards";
@@ -78,6 +79,13 @@ export function contribute(server: PluginServerContext, fleet: Fleet, dataDir: s
   registerSessionLinks(server, prefs);
   const hosts = new HostWatch(fleet.cli, () => fleet.view());
   server.handle(boardHosts, () => hosts.read(host.t()));
+  server.handle(boardBotSessions, async () => {
+    const world = await fleet.view();
+    return { sessions: Object.fromEntries([...world.sessions.values()].flatMap(session => {
+      const bot = world.workspaces.get(session.worktree)?.bot;
+      return bot ? [[session.id, bot]] : [];
+    })) };
+  });
   const workers = new WorkerJournal(join(dataDir, "workers.json"));
   const notices = new WorkNotices(items, fleet, () => prefs.read().coordinator);
   /** Done checks and coordinator notices go out after any change, and again on each poll and turn end. */

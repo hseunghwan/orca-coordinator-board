@@ -82,6 +82,7 @@ Orca 플러그인은 편집 영역에 자기 화면을 직접 띄울 수 없다.
 - 0.3.0부터 `agent.launch.before` 훅을 쓴다. 이 버전으로 올리면 권한 목록이 바뀌어 다시 승인해야 한다.
 - `terminal.sendText`는 포커스된 워크스페이스의 터미널에만 보낸다(다른 곳이면 `terminal is outside the active worktree`). CLI `orca terminal send`에는 이 제한이 없어서 보드는 CLI로만 보낸다.
 - Claude가 평문으로 묻고 턴을 끝내면 상태는 `done`이다. `waiting`은 `AskUserQuestion` 같은 도구로 물을 때 붙는다. 그래서 보드는 Paseo판처럼 `done` 세션의 마지막 답을 읽어(`orca agent read`) 확인 요청 문장이 있으면 사람 레인에 올린다.
+- `orca worktree ps --json`의 워크스페이스 행에는 그 워크스페이스를 맡은 Orca 봇의 이름(`bot`)이 붙는다(봇 자신의 폴더는 `botHome`). 봇 소유 워크스페이스의 `done` 세션은 결과를 봇이 판단하므로, 안 읽음이나 실패와 상관없이 대화 종료(`closed`)로 보고 대기 중 칸에 둔다. 보드는 그 대화를 읽지 않고 답장도 보내지 않는다. 권한이나 질문 대기(`blocked`, `waiting`)는 사람이 눌러야 하므로 그대로 내 결정에 올리고, 작업 중인 세션은 진행 중에 둔다. 카드에는 "봇이 관리 · <봇 이름>"이 나온다(`board.bot-sessions`).
 - 워크스페이스 id는 `identity:...`, `folder:...`, `<프로젝트>::<경로>` 세 가지 꼴로 온다. 대시보드 명령은 id, 경로, 이름과 브랜치 순서로 포커스된 워크스페이스를 찾는다.
 - 커스텀 에디터는 열린 뒤 `orca.document.get()`으로 파일을 한 번 요청해야 한다. 요청하지 않으면 Orca가 에디터를 다 열리지 않은 것으로 본다.
 - 워커 프로세스에는 `APPDATA`와 `HOME`이 없다. Windows의 `gh`는 `%APPDATA%\\GitHub CLI`에서 로그인 정보를 읽으므로, 워커가 `USERPROFILE`로 채워서 실행한다(`commandEnv`).

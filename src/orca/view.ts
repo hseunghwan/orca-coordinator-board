@@ -52,6 +52,7 @@ const psWorktree = z.object({
   displayName: text,
   repo: text,
   isArchived: z.boolean().nullish(),
+  bot: text,
   address: z.object({ worktree: text }).nullish(),
   agents: z.array(psAgent).nullish()
 })
@@ -102,6 +103,8 @@ export interface WorkspaceRecord {
   readonly title: string
   readonly archived: boolean
   readonly hostId: string | null
+  /** The Orca bot that owns this workspace, by name. */
+  readonly bot: string | null
 }
 
 export interface ProjectRecord {
@@ -176,7 +179,8 @@ export function buildWorld(ps: WorktreePs, repos: RepoList, at: number): World {
       branch: w.branch?.replace(/^refs\/heads\//, '') || null,
       title,
       archived: w.isArchived === true,
-      hostId: w.hostId ?? null
+      hostId: w.hostId ?? null,
+      bot: w.bot?.trim() || null
     })
     for (const a of w.agents ?? []) {
       if (!a.orcaSessionId) {
@@ -243,18 +247,21 @@ type Lane = Pick<PaseoAgentView, 'status' | 'activeTurn' | 'pendingPermissions' 
  * THE lane table: Orca facts to the Paseo agent state that discovery's verbatim observedState() turns
  * into a lane. First matching row wins.
  *
- *  | Orca facts                          | Paseo view                                         | lane            |
- *  | blocked or waiting                  | running + one pending permission (pane@since)      | human, native   |
- *  | working                             | running + activeTurn                               | running         |
- *  | done, last turn outcome failure     | error                                              | review          |
- *  | done, unread                        | idle + requiresAttention, attention finished       | review          |
- *  | done, terminal without a live PTY   | closed                                             | idle (no reads) |
- *  | done                                | idle                                               | idle            |
+ *  | Orca facts                           | Paseo view                                    | lane                      |
+ *  | blocked or waiting                   | running + one pending permission (pane@since) | human, native             |
+ *  | working                              | running + activeTurn                          | running                   |
+ *  | done, workspace owned by an Orca bot | closed                                        | idle (no reads, no input) |
+ *  | done, last turn outcome failure      | error                                         | review                    |
+ *  | done, unread                         | idle + requiresAttention, attention finished  | review                    |
+ *  | done, terminal without a live PTY    | closed                                        | idle (no reads)           |
+ *  | done                                 | idle                                          | idle                      |
+ *
+ * An Orca bot judges the results of its own sessions, so the board neither reads nor sends to them.
  *
  * conversation.ts classify() (verbatim) then lifts an idle or review row whose last assistant turn is a
  * plain-text question to human: that is how a question Orca reports as "done" reaches the board.
  */
-function lane(s: SessionRecord): Lane {
+function lane(s: SessionRecord, ws: WorkspaceRecord | undefined): Lane {
   const quiet: Lane = { status: 'idle', activeTurn: null, pendingPermissions: [], attentionReason: null, attentionTimestamp: null, requiresAttention: false }
   if (s.state === 'blocked' || s.state === 'waiting') {
     // The id carries when this wait began, so a new wait gets a new permissionVersion.
@@ -262,6 +269,7 @@ function lane(s: SessionRecord): Lane {
     return { ...quiet, status: 'running', pendingPermissions: [request], attentionReason: 'permission', attentionTimestamp: iso(s.stateStartedAt) }
   }
   if (s.state === 'working') return { ...quiet, status: 'running', activeTurn: { startedAt: iso(s.stateStartedAt) } }
+  if (ws?.bot) return { ...quiet, status: 'closed' }
   if (s.outcome === 'failure') return { ...quiet, status: 'error', attentionReason: 'error' }
   if (s.unread) return { ...quiet, requiresAttention: true, attentionReason: 'finished', attentionTimestamp: iso(s.stateStartedAt) }
   if (!s.livePty) return { ...quiet, status: 'closed' }
@@ -281,7 +289,7 @@ export function paseoAgentView(s: SessionRecord, ws: WorkspaceRecord | undefined
     updatedAt: iso(s.updatedAt),
     lastError: null,
     backgroundWork: { count: s.backgroundWork },
-    ...lane(s)
+    ...lane(s, ws)
   }
 }
 

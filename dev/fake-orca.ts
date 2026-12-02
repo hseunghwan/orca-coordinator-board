@@ -11,7 +11,7 @@
 // board.hosts with three hosts and hosts=fail fails it; without it the method is unknown, like an older worker.
 // note=conflict makes the next note save find a newer note, note=fail makes note saves and report toggles fail.
 // work=1 answers board.work-items: a done report, a done candidate the board asked about, stale work and running work,
-// and board.work-settings; without it those methods are unknown.
+// and board.work-settings; without it those methods are unknown. board.bot-sessions names the one bot-owned session.
 import type { z } from "zod";
 import { clarificationKey, askClarification } from "../src/paseo/shared/clarifications";
 import { factReplySettings, setFactAutoReply } from "../src/paseo/shared/board-facts";
@@ -94,6 +94,7 @@ const handlers: Record<string, (input: any) => unknown> = {
     return { ok: true };
   },
   "board.operations": () => structuredClone(ops),
+  "board.bot-sessions": () => ({ sessions: { ...fixture.fixtureBotSessions } }),
   "board.set-worker-mode": async (raw: unknown) => {
     const input = setWorkerMode.input.parse(raw);
     await settle();

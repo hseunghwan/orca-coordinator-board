@@ -46,6 +46,26 @@ test('workspaceKey joins the CLI, event and host list forms of one workspace', (
   expect(workspaceKey({ id: 'identity:wt2:local:x' })).toBeNull()
 })
 
+test('in a workspace an Orca bot owns, a done session is closed whatever it left; a wait still asks a person and work still runs', () => {
+  const agent = (n: number, state: 'done' | 'blocked' | 'working', outcome = 'success') => ({ paneKey: `tab-${n}:leaf`, orcaSessionId: `s${n}`, state,
+    toolInput: null, stateStartedAt: 1, updatedAt: 1, hasLivePty: true, mainAgent: { outcome }, activity: { unread: true } })
+  const w = buildWorld({ worktrees: [
+    { worktreeId: 'r::/w/bot', repoId: 'r', path: '/w/bot', bot: ' helper-bot ', agents: [agent(1, 'done'), agent(2, 'done', 'failure'), agent(3, 'blocked'), agent(4, 'working')] },
+    { worktreeId: 'r::/w/app', repoId: 'r', path: '/w/app', bot: ' ', agents: [agent(5, 'done')] }
+  ] }, { repos: [{ id: 'r', path: '/w/app', displayName: 'app' }] }, 0)
+  const view = (n: number) => {
+    const s = w.sessions.get(`s${n}` as never)!
+    return paseoAgentView(s, w.workspaces.get(s.worktree))
+  }
+  expect(w.workspaces.get('r::/w/bot' as never)!.bot).toBe('helper-bot')
+  expect(w.workspaces.get('r::/w/app' as never)!.bot).toBeNull()
+  expect(view(1)).toMatchObject({ status: 'closed', requiresAttention: false, attentionReason: null })
+  expect(view(2)).toMatchObject({ status: 'closed', requiresAttention: false, attentionReason: null })
+  expect(view(3)).toMatchObject({ status: 'running', attentionReason: 'permission', pendingPermissions: [expect.anything()] })
+  expect(view(4)).toMatchObject({ status: 'running', activeTurn: { startedAt: expect.any(String) } })
+  expect(view(5)).toMatchObject({ status: 'idle', requiresAttention: true, attentionReason: 'finished' })
+})
+
 test('the lane table: a wait is a pending permission per episode, a failure an error, unread a finished result, no PTY closed', () => {
   const w = world()
   const view = (n: number) => {

@@ -36,6 +36,13 @@ export const boardHosts = defineRpc({
   }),
 });
 
+/** Sessions in workspaces an Orca bot owns, by session id, with the bot's name. The board does not judge them (src/orca/view.ts). */
+export const boardBotSessions = defineRpc({
+  name: "board.bot-sessions",
+  input: z.strictObject({}),
+  output: z.object({ sessions: z.record(z.string(), z.string()) }),
+});
+
 /** The sidebar's focus queue: the dashboard's decision rows in Focus order, each drawn as one card the panel can answer. */
 const focusOption = z.object({ label: z.string(), reply: z.string() });
 export const focusAnswer = z.discriminatedUnion("kind", [

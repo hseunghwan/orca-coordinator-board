@@ -76,6 +76,15 @@ export function workStatus(item: WorkItemView | undefined, lane: Card["lane"], t
   return t(ko, en);
 }
 
+/** Sessions in workspaces an Orca bot owns, by session id, with the bot's name (board.bot-sessions). */
+export type BotSessions = ReadonlyMap<string, string>;
+
+/** The card's status line for a session its bot manages, or null when the card's own line should show. A decision waiting on a person keeps its line. */
+export function botStatus(bot: string | undefined, lane: Card["lane"], t: Translate): string | null {
+  if (!bot || lane === "human") return null;
+  return t("봇이 관리 · " + bot, "Managed by bot · " + bot);
+}
+
 export function boardModel(snapshot: Snapshot, chosen: readonly ProjectId[], t: Translate, now = Date.now(), completed: ReadonlySet<string> = new Set(), work: WorkItems = new Map()) {
   const { human, projects } = projectCards(snapshot);
   for (const project of projects) for (const card of project.cards) card.lane = workLane(card.lane, work.get(card.session.id));

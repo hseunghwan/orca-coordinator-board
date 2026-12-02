@@ -15,6 +15,9 @@ export type FakeSession = {
   livePty?: boolean
   hostId?: string
   project?: string
+  /** The Orca bot that owns this session's project workspace. */
+  bot?: string
+  unread?: boolean
 }
 type Entry = { kind: 'message'; role: 'user' | 'assistant'; text: string }
 
@@ -73,6 +76,7 @@ export function fakeOrca(sessions: FakeSession[]) {
         isArchived: false, address: { worktree: `id:${f.id}::${f.path}` }, agents: agentsIn(f.id)
       })), ...projects.map((project, i) => ({
         worktreeId: `${project}::/w/${project}`, repoId: project, hostId: sessions.find((s) => (s.project ?? 'acme') === project)?.hostId ?? 'local',
+        bot: sessions.find((s) => (s.project ?? 'acme') === project && s.bot)?.bot ?? null,
         path: `/w/${project}`, branch: 'refs/heads/main', displayName: project, repo: project, isArchived: false,
         address: { worktree: `identity:wt2:local:${i}` },
         agents: agentsIn(project)
@@ -87,7 +91,7 @@ export function fakeOrca(sessions: FakeSession[]) {
       orcaSessionId: s.id, state: s.state, agentType: 'claude', toolName: null, toolInput: null, conversationName: s.title ?? s.id,
       lastAssistantMessage: transcripts.get(s.id)!.filter((e) => e.role === 'assistant').at(-1)?.text ?? null,
       stateStartedAt: s.updatedAt, updatedAt: s.updatedAt, hasLivePty: s.livePty ?? true,
-      mainAgent: { outcome: 'success' }, activity: { listed: true, unread: false }
+      mainAgent: { outcome: 'success' }, activity: { listed: true, unread: s.unread ?? false }
     }))
   }
 
