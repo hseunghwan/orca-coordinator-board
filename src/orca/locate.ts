@@ -16,6 +16,7 @@ export function locateOrca(input: { platform: NodeJS.Platform; execPath: string;
     env.ORCA_CLI_COMMAND,
     env.ORCA_CLI_BIN_DIR && path.join(env.ORCA_CLI_BIN_DIR, exe),
     path.join(path.dirname(input.execPath), 'resources', 'bin', exe),
+    platform === 'darwin' ? macBundleCli(input.execPath, exe) : undefined,
     platform === 'win32' && localAppData ? path.join(localAppData, 'Programs', 'orca', 'resources', 'bin', exe) : undefined
   ]
   for (const candidate of candidates) {
@@ -23,4 +24,10 @@ export function locateOrca(input: { platform: NodeJS.Platform; execPath: string;
     if (input.exists(candidate)) return candidate
   }
   return null
+}
+
+/** Workers run as Orca.app/Contents/Frameworks/Orca Helper.app/…, so the CLI is under the outermost .app. */
+function macBundleCli(execPath: string, exe: string): string | undefined {
+  const app = /^(.+?\.app)\//.exec(execPath)?.[1]
+  return app ? posix.join(app, 'Contents', 'Resources', 'bin', exe) : undefined
 }

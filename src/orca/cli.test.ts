@@ -14,6 +14,11 @@ test('finds orca.exe from the override, the app folder, then the default install
     .toBe('D:\\orca\\orca.exe')
   expect(locateOrca({ platform: 'linux', execPath: '/opt/orca/orca', env: { ORCA_CLI_BIN_DIR: '/opt/bin' }, exists: (path) => path === '/opt/bin/orca' }))
     .toBe('/opt/bin/orca')
+  const macCli = (path: string) => path === '/Applications/Orca.app/Contents/Resources/bin/orca'
+  expect(locateOrca({ platform: 'darwin', execPath: '/Applications/Orca.app/Contents/Frameworks/Orca Helper.app/Contents/MacOS/Orca Helper', env: {}, exists: macCli }))
+    .toBe('/Applications/Orca.app/Contents/Resources/bin/orca')
+  expect(locateOrca({ platform: 'darwin', execPath: '/Applications/Orca.app/Contents/MacOS/Orca', env: {}, exists: macCli }))
+    .toBe('/Applications/Orca.app/Contents/Resources/bin/orca')
   expect(locateOrca({ platform: 'win32', execPath: 'C:\\x\\node.exe', env: {}, exists: () => false })).toBeNull()
 })
 
