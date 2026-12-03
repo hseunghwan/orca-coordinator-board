@@ -4,7 +4,7 @@
 // send=<n> starts the reply outcomes at the n-th of: confirmed, unconfirmed delivery, a receipt for another recipient.
 // coord=1 starts with a coordinator; fail=1 makes coordinator requests and setup fail.
 // ledger=1 adds the phase 5 ledger records; resolve=<status> answers every ledger reply with that status,
-// merge=<blocked|unconfirmed|changed> answers the merge preview or confirm that way, pull=<OPEN|CLOSED|MERGED|UNKNOWN>
+// merge=<blocked|unconfirmed|changed> answers the merge preview or confirm (and the draft and close actions) that way, pull=<OPEN|CLOSED|MERGED|UNKNOWN>
 // is the lifecycle a merge record reads, repo=fail makes repository settings fail, ops=conflict makes every
 // provider, usage and routing save fail with a revision conflict, photo=fail makes stored reply photos unreadable,
 // links=fail makes the session link list fail and links=conflict makes every link change fail. hosts=1 answers
@@ -24,6 +24,7 @@ import { askDigest, requestWork, setProviderInclusion, setWorkerMode, updateRout
 import { setUsageRouting } from "../src/paseo/shared/usage-routing";
 import { requestRecommendation } from "../src/paseo/shared/recommendation";
 import { startCoordinator } from "../src/dashboard/rpc";
+import { confirmPullRequestAction, previewPullRequestAction } from "../src/contract";
 import * as fixture from "./fixture";
 import { localize } from "./fixture-en";
 import { linkSession } from "../src/paseo/shared/session-links";
@@ -199,6 +200,24 @@ const handlers: Record<string, (input: any) => unknown> = {
     snapshot.replyHistory = [{ key: crypto.randomUUID(), status: "sent", title: "PR 병합", projectId: input.projectId, at: new Date().toISOString(),
       pullMerge: { repo: input.repo, number: input.number, status: "merged", mergeSha, notification: { ...notification, status: "sent" } } }, ...snapshot.replyHistory ?? []];
     return { status: "merged", reason: "merged", mergeSha, notification };
+  },
+  "board.preview-pull-request-action": async (raw: unknown) => {
+    const input = previewPullRequestAction.input.parse(raw);
+    await settle();
+    const pr = snapshot.pullRequests?.items.find(row => row.repo === input.repo && row.number === input.number);
+    const blocked = mergeAs === "blocked";
+    return { status: blocked ? "blocked" : "ready", reason: blocked ? "permission" : "ready", action: input.action, title: pr?.title ?? "",
+      headSha: sha("a1b2"), headRef: pr?.headBranch ?? "docs/move-install", baseRef: "main", token: blocked ? null : crypto.randomUUID() };
+  },
+  "board.confirm-pull-request-action": async (raw: unknown) => {
+    const input = confirmPullRequestAction.input.parse(raw);
+    await settle();
+    if (mergeAs === "unconfirmed") return { status: "unconfirmed", reason: "unconfirmed", action: input.action };
+    if (mergeAs === "changed") return { status: "changed", reason: "changed", action: input.action };
+    const items = snapshot.pullRequests!.items;
+    if (input.action === "close") snapshot.pullRequests!.items = items.filter(row => !(row.repo === input.repo && row.number === input.number));
+    else for (const row of items) if (row.repo === input.repo && row.number === input.number) Object.assign(row, { lane: "progress", reason: "draft" });
+    return { status: "done", reason: "ready", action: input.action };
   },
   "board.read-pull-lifecycle": async (raw: unknown) => {
     readPullLifecycle.input.parse(raw);

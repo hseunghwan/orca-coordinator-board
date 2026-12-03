@@ -3,6 +3,7 @@ import { z } from "zod";
 import { defineRpc } from "./paseo/plugin-shim";
 import { workspaceChoiceSchema } from "./paseo/shared/dispatch";
 import { operationState, setupCoordinator } from "./paseo/shared/operations";
+import { repositorySlug } from "./paseo/shared/prs";
 
 /** A terminal session is focused, a chat session's workspace is opened. */
 export const openSession = defineRpc({
@@ -127,3 +128,32 @@ export const workSettings = z.object({ idleMinutes: z.number().int().min(5).max(
 export type WorkSettings = z.output<typeof workSettings>;
 export const boardWorkSettings = defineRpc({ name: "board.work-settings", input: z.strictObject({}), output: workSettings });
 export const setWorkSettings = defineRpc({ name: "board.set-work-settings", input: workSettings, output: workSettings });
+
+/**
+ * Two ways to take an open pull request off the board without merging it: back to draft (GitHub's
+ * "Ready for review" undoes it) or closed (the branch stays; GitHub's "Reopen" undoes it). Both are a
+ * preview, then a person's confirm, like the merge (src/server/pr-actions.ts).
+ */
+export const pullAction = z.enum(["draft", "close"]);
+export type PullAction = z.output<typeof pullAction>;
+const pullTarget = z.strictObject({
+  projectId: z.string().min(1).max(4096), repo: repositorySlug, number: z.number().int().positive().max(2147483647),
+  action: pullAction,
+});
+export const pullActionReason = z.enum(["ready", "draft", "closed", "merged", "permission", "blocked", "unknown",
+  "changed", "expired", "scope", "unavailable", "unconfirmed"]);
+export type PullActionReason = z.output<typeof pullActionReason>;
+export const pullActionPreview = z.object({
+  /** done: the pull request is already where the action would put it. */
+  status: z.enum(["ready", "blocked", "done"]), reason: pullActionReason, action: pullAction,
+  title: z.string(), headSha: z.string(), headRef: z.string(), baseRef: z.string(), token: z.string().uuid().nullable(),
+});
+export type PullActionPreview = z.output<typeof pullActionPreview>;
+export const pullActionResult = z.object({
+  status: z.enum(["done", "already", "changed", "blocked", "unconfirmed"]), reason: pullActionReason, action: pullAction,
+});
+export type PullActionResult = z.output<typeof pullActionResult>;
+export const previewPullRequestAction = defineRpc({ name: "board.preview-pull-request-action", input: pullTarget, output: pullActionPreview });
+export const confirmPullRequestAction = defineRpc({
+  name: "board.confirm-pull-request-action", input: pullTarget.extend({ token: z.string().uuid() }), output: pullActionResult,
+});

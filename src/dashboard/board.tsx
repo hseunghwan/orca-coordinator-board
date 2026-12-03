@@ -25,7 +25,7 @@ import { InlineDecisionReceipt } from "./inline-receipt";
 import { OperationsPanel } from "./operations";
 import { ReplyHistory } from "./reply-history";
 import { Project } from "./project-kanban";
-import { MergeFeedback, PullRequestCard, PullRequestSettings, type MergeNotice, type WorkSessionLink } from "./pull-requests";
+import { MergeFeedback, PullActionFeedback, PullRequestCard, PullRequestSettings, type MergeNotice, type PullActionNotice, type WorkSessionLink } from "./pull-requests";
 import { call, openSession } from "./rpc";
 import { TrackedDecisionCard } from "./tracked-decisions";
 import type { TrackedSessionLinks } from "./tracked-session-chips";
@@ -83,6 +83,8 @@ export function BoardView({ snapshot, readiness, hostLabel, compact, error, load
     project.repo && project.mode !== "off" ? [[project.projectId, project.repo] as const] : []) ?? []), [snapshot?.pullRequests?.projects]);
   const historyLinks: HistoryLinks = entry => historySessionLinks(entry, { sessions: snapshot?.sessions ?? [], peers: [], repos: historyRepos });
   const [mergeNotice, setMergeNotice] = useState<MergeNotice | null>(null);
+  // A drafted or closed PR leaves the list, so its result stays here once the card is gone.
+  const [actionNotice, setActionNotice] = useState<PullActionNotice | null>(null);
   useEffect(() => {
     const stored = new Map(snapshot?.replyHistory?.flatMap(entry => entry.pullMerge?.status === "merged" && entry.pullMerge.notification
       ? [[JSON.stringify([entry.projectId, pullRowKey(entry.pullMerge)]), entry.pullMerge.notification] as const] : []));
@@ -157,6 +159,10 @@ export function BoardView({ snapshot, readiness, hostLabel, compact, error, load
             title: pr.title, detail: notice.target, mergeProjectId: projectId, notification: notice.notification });
         }
         setMergeNotice(rowKey && merged ? null : notice);
+        onRefresh();
+      }} onAction={notice => {
+        // A closed PR leaves the list and a drafted one leaves the merge decisions; a progress card keeps its own line.
+        setActionNotice((notice.status === "done" || notice.status === "already") && (notice.action === "close" || pr.lane === "review") ? notice : null);
         onRefresh();
       }} />;
   }
@@ -235,6 +241,8 @@ export function BoardView({ snapshot, readiness, hostLabel, compact, error, load
     {mergeNotice && model.inFilter(mergeNotice.projectId) && snapshot?.projects.some(project => project.selected && project.id === mergeNotice.projectId) &&
       (mergeNotice.status === "merged" || mergeNotice.status === "already-merged" ||
         !snapshot.pullRequests?.items.some(pr => pr.lane === "review" && pr.repo + " #" + pr.number === mergeNotice.target)) && <MergeFeedback notice={mergeNotice} />}
+    {actionNotice && model.inFilter(actionNotice.projectId) && snapshot?.projects.some(project => project.selected && project.id === actionNotice.projectId) &&
+      !snapshot.pullRequests?.items.some(pr => pr.repo + " #" + pr.number === actionNotice.target && (actionNotice.action === "close" || pr.lane === "review")) && <PullActionFeedback notice={actionNotice} />}
   </> : null;
   const operationsNode = <OperationsPanel settings={operationsReady && settings} coordinator={operationsReady ? coordinatorId : null}
     configured={operationsReady && !!configured} projects={snapshot?.projects ?? []} refreshBoard={onRefresh} openCoordinator={onOpen} />;
