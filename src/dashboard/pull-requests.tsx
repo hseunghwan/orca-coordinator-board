@@ -1,7 +1,9 @@
 /** @jsxImportSource react */
 // Paseo's pull request pieces (client/pull-requests.tsx): the PR card with "merge on board", its
-// feedback line, the lifecycle line of a merge record, and the repository settings per project.
+// feedback line, the lifecycle line of a merge record, and the repository settings per project. Orca's addition:
+// "convert to draft" and "close" beside the merge, each a preview and a confirm (src/server/pr-actions.ts).
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { confirmPullRequestAction, previewPullRequestAction, type PullAction, type PullActionPreview, type PullActionReason, type PullActionResult } from "../contract";
 import { mergeNotificationLabel } from "../paseo/client/merge-notification";
 import { confirmPullRequestMerge, previewPullRequestMerge, pullUrl, readPullLifecycle, setProjectRepository, type MergeMethod, type MergePreview, type MergeReason, type MergeResult, type PullRequestView } from "../paseo/shared/prs";
 import type { Translate } from "../paseo/view-types";
@@ -47,6 +49,43 @@ function reasonText(reason: MergeReason | undefined, t: Translate) {
   const words = reasons[reason];
   if (words && reason !== "ready" && reason !== "blocked") return t(words[0], words[1]);
   return null;
+}
+
+export type PullActionNotice = { projectId: string; target: string; action: PullAction; status: PullActionResult["status"]; reason?: PullActionReason };
+const actionWords = {
+  draft: {
+    button: ["draft로 전환", "Convert to draft"], loading: ["PR 정보 조회 중…", "Loading pull request…"],
+    confirm: ["draft 전환 확정", "Confirm convert to draft"], running: ["draft로 전환 중…", "Converting to draft…"],
+    undo: ["되돌릴 수 있습니다: GitHub에서 Ready for review를 누르면 다시 병합 검토로 돌아옵니다.", "Reversible: mark it Ready for review on GitHub to undo."],
+    done: ["draft로 전환했습니다.", "Converted to draft."], already: ["이미 draft인 PR입니다.", "Already a draft."],
+  },
+  close: {
+    button: ["PR 닫기", "Close pull request"], loading: ["PR 정보 조회 중…", "Loading pull request…"],
+    confirm: ["PR 닫기 확정", "Confirm close"], running: ["PR 닫는 중…", "Closing pull request…"],
+    undo: ["되돌릴 수 있습니다: 브랜치는 그대로 남고, GitHub에서 PR을 다시 열 수 있습니다.", "Reversible: the branch stays, and you can reopen the pull request on GitHub."],
+    done: ["PR을 닫았습니다.", "Pull request closed."], already: ["이미 닫힌 PR입니다.", "Already closed."],
+  },
+} as const;
+const actionResultWords = {
+  changed: ["PR이 바뀌었습니다. 최신 정보로 미리보기를 다시 여세요.", "The pull request changed. Open a new preview to review the latest state."],
+  blocked: ["지금은 실행할 수 없습니다. GitHub에서 상태를 확인하세요.", "Not possible right now. Check the pull request on GitHub."],
+  unconfirmed: ["결과를 확인하지 못했습니다. GitHub에서 현재 상태를 확인하세요.", "Result unknown. Check the current state on GitHub."],
+} as const;
+const actionReasons: Partial<Record<PullActionReason, readonly [string, string]>> = {
+  merged: ["이미 병합된 PR", "Pull request already merged"], closed: ["닫힌 PR", "Pull request closed"],
+  permission: ["GitHub 쓰기 권한 확인 필요", "Check GitHub write permission"], blocked: ["보관되었거나 사용할 수 없는 저장소", "Repository archived or disabled"],
+  expired: ["미리보기 만료", "Preview expired"], scope: ["관리 프로젝트의 저장소 연결이 변경됨", "The managed project's repository mapping changed"],
+  unavailable: ["GitHub 상태 조회 불가", "Could not read GitHub state"],
+};
+
+export function PullActionFeedback({ notice }: { notice: PullActionNotice }) {
+  const { t } = useBoardLanguage();
+  const succeeded = notice.status === "done" || notice.status === "already";
+  const words = notice.status === "done" || notice.status === "already" ? actionWords[notice.action][notice.status] : actionResultWords[notice.status];
+  const reason = !succeeded && notice.reason ? actionReasons[notice.reason] : undefined;
+  return <p role="status" className={succeeded ? "ok" : "warn"} style={{ overflowWrap: "anywhere" }}>
+    {[notice.target, t(words[0], words[1]), reason && t(reason[0], reason[1])].filter(Boolean).join(" · ")}
+  </p>;
 }
 
 export function MergeFeedback({ notice }: { notice: MergeNotice }) {
@@ -107,21 +146,28 @@ export function TrackedPullStatus({ repo, number, projectId, securityGate }: { r
   </div>;
 }
 
-export function PullRequestCard({ pr, projectId, decision = false, showDivider = true, securityGate = false, openCoordinator, workSessions, onResult, clarification, priorityLabel }: {
+export function PullRequestCard({ pr, projectId, decision = false, showDivider = true, securityGate = false, openCoordinator, workSessions, onResult, onAction, clarification, priorityLabel }: {
   pr: PullRequest; projectId: string; workSessions: WorkSessionLink[]; decision?: boolean; showDivider?: boolean; securityGate?: boolean;
-  openCoordinator?: () => void; onResult: (notice: MergeNotice) => void; clarification?: ReactNode; priorityLabel?: string;
+  openCoordinator?: () => void; onResult: (notice: MergeNotice) => void; onAction?: (notice: PullActionNotice) => void; clarification?: ReactNode; priorityLabel?: string;
 }) {
   const { t } = useBoardLanguage();
   const [preview, setPreview] = useState<MergePreview | null>(null);
   const [method, setMethod] = useState<MergeMethod | null>(null);
   const [notice, setNotice] = useState<MergeNotice | null>(null);
   const [lookupError, setLookupError] = useState(false);
-  const [busy, setBusy] = useState<"read" | "merge" | null>(null);
+  const [busy, setBusy] = useState<"read" | "merge" | PullAction | "action" | null>(null);
+  const [actionPreview, setActionPreview] = useState<PullActionPreview | null>(null);
+  const [actionNotice, setActionNotice] = useState<PullActionNotice | null>(null);
   const locked = useRef(false);
   const target = pr.repo + " #" + pr.number;
   const named = (label: string) => ({ label, accessibilityLabel: target + " · " + label });
-  const ready = !securityGate && !!projectId && pr.lane === "review" && pr.reason === "ready" && notice?.status !== "merged" && notice?.status !== "already-merged";
-  useDecisionInteraction(!!busy || (ready && !!preview));
+  const acted = (action: PullAction) => actionNotice?.action === action && (actionNotice.status === "done" || actionNotice.status === "already");
+  // A drafted PR stays open (in progress), so it can still be closed; a merged or closed one is finished.
+  const settled = notice?.status === "merged" || notice?.status === "already-merged" || acted("close");
+  const ready = !securityGate && !!projectId && pr.lane === "review" && pr.reason === "ready" && !settled && !acted("draft");
+  const canAct = !!projectId && !settled;
+  const actions: PullAction[] = pr.reason === "draft" || acted("draft") ? ["close"] : ["draft", "close"];
+  useDecisionInteraction(!!busy || (ready && !!preview) || (canAct && !!actionPreview));
   const status = securityGate && pr.reason === "ready" ? t("열린 PR · 보안 게이트 통과 여부 확인 필요", "Open · Security gate unverified") : t(labels[pr.reason][0], labels[pr.reason][1]);
   const args = { projectId, repo: pr.repo, number: pr.number };
 
@@ -150,6 +196,32 @@ export function PullRequestCard({ pr, projectId, decision = false, showDivider =
     finally { locked.current = false; setBusy(null); setPreview(null); setMethod(null); }
     setNotice(feedback); onResult(feedback);
   }
+  async function inspectAction(action: PullAction) {
+    if (locked.current || !canAct) return;
+    locked.current = true; setBusy(action); setNotice(null); setActionNotice(null); setLookupError(false);
+    try {
+      const next = await call(previewPullRequestAction, { ...args, action });
+      if (next.status === "ready" && next.token) setActionPreview(next);
+      else {
+        const feedback: PullActionNotice = { projectId, target, action, status: next.status === "done" ? "already" : "blocked", reason: next.reason };
+        setActionNotice(feedback); onAction?.(feedback);
+      }
+    } catch { setLookupError(true); }
+    finally { locked.current = false; setBusy(null); }
+  }
+  async function confirmAction() {
+    const current = actionPreview;
+    if (locked.current || !canAct || !current?.token) return;
+    locked.current = true; setBusy("action");
+    let feedback: PullActionNotice;
+    try {
+      const result = await call(confirmPullRequestAction, { ...args, action: current.action, token: current.token });
+      feedback = { projectId, target, ...result };
+    } catch { feedback = { projectId, target, action: current.action, status: "unconfirmed" }; }
+    finally { locked.current = false; setBusy(null); setActionPreview(null); }
+    setActionNotice(feedback); onAction?.(feedback);
+  }
+  const pending = actionPreview && actionWords[actionPreview.action];
   return <div style={{ ...column, gap: 6, ...(showDivider && { borderTop: "1px solid var(--border)", padding: "8px 0" }) }}>
     <div style={{ ...wrap, alignItems: "baseline" }}>
       <GitHubPullLink repo={pr.repo} number={pr.number} />
@@ -174,12 +246,26 @@ export function PullRequestCard({ pr, projectId, decision = false, showDivider =
         <Button {...named(t("취소", "Cancel"))} disabled={!!busy} onPress={() => { setPreview(null); setMethod(null); }} />
       </div>
     </div>}
-    {((ready && !preview) || clarification) && <div style={wrap}>
-      {ready && !preview && <Button {...named(busy === "read" ? t("병합 정보 조회 중…", "Loading merge details…") : t("보드에서 병합", "Merge on board"))} selected={decision} disabled={!!busy} onPress={() => void inspect()} />}
+    {actionPreview && pending && canAct && <div style={{ ...column, gap: 7, padding: 10, border: "1px solid var(--border)", borderRadius: "var(--r-md)", background: "var(--bg)" }}>
+      <p style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{actionPreview.baseRef} ← {actionPreview.headRef}</p>
+      <p className="muted sm" style={{ overflowWrap: "anywhere" }}>{t("검토한 HEAD", "Reviewed HEAD")} · <code>{actionPreview.headSha}</code></p>
+      <p className="muted" style={{ fontSize: 13 }}>{t(pending.undo[0], pending.undo[1])}</p>
+      <div style={wrap}>
+        <Button variant="default" {...named(busy === "action" ? t(pending.running[0], pending.running[1]) : t(pending.confirm[0], pending.confirm[1]))} disabled={!!busy} onPress={() => void confirmAction()} />
+        <Button {...named(t("취소", "Cancel"))} disabled={!!busy} onPress={() => setActionPreview(null)} />
+      </div>
+    </div>}
+    {((ready && !preview && !actionPreview) || (canAct && !preview && !actionPreview) || clarification) && <div style={wrap}>
+      {ready && !preview && !actionPreview && <Button {...named(busy === "read" ? t("병합 정보 조회 중…", "Loading merge details…") : t("보드에서 병합", "Merge on board"))} selected={decision} disabled={!!busy} onPress={() => void inspect()} />}
+      {canAct && !preview && !actionPreview && actions.map(action => {
+        const words = actionWords[action];
+        return <Button key={action} {...named(busy === action ? t(words.loading[0], words.loading[1]) : t(words.button[0], words.button[1]))} disabled={!!busy} onPress={() => void inspectAction(action)} />;
+      })}
       {clarification}
     </div>}
-    {lookupError && <p role="status" className="warn">{t("병합 정보를 불러오지 못했습니다. 다시 조회하거나 GitHub에서 확인하세요.", "Could not load merge details. Try again or open GitHub.")}</p>}
+    {lookupError && <p role="status" className="warn">{t("PR 정보를 불러오지 못했습니다. 다시 조회하거나 GitHub에서 확인하세요.", "Could not load pull request details. Try again or open GitHub.")}</p>}
     {notice && notice.status !== "merged" && notice.status !== "already-merged" && <MergeFeedback notice={notice} />}
+    {actionNotice && <PullActionFeedback notice={actionNotice} />}
   </div>;
 }
 

@@ -1,5 +1,6 @@
 // Adapted from paseo-coordinator-board server/prs.ts @ 2e9d128: git and gh run through src/github.ts
-// (shell:false, timeouts, prompts off, and Windows' missing APPDATA filled) instead of execCommand.
+// (shell:false, timeouts, prompts off, and Windows' missing APPDATA filled) instead of execCommand. Also serves the
+// board's draft and close actions (./pr-actions) behind the same mergeScope and list invalidation.
 import type { PluginHandlerContext, PluginServerContext } from "../orca";
 import { run } from "../github";
 import { stat } from "node:fs/promises";
@@ -9,6 +10,8 @@ import { confirmPullRequestMerge, previewPullRequestMerge, pullLifecycle, pullRe
   type MergeTarget, type PullRequestItem, type PullRequestView } from "../paseo/shared/prs";
 import { mergeHistoryKey, type MergeNotifications } from "./merge-notifications";
 import { githubMergeApi, PullMerges } from "../paseo/server/pr-merge";
+import { confirmPullRequestAction, previewPullRequestAction } from "../contract";
+import { githubPullActionApi, PullActions } from "./pr-actions";
 import { githubRepository } from "../paseo/shared/github-repository";
 export { githubRepository } from "../paseo/shared/github-repository";
 import { readPages } from "./discovery";
@@ -96,7 +99,8 @@ export class ProjectPullRequests {
   private readonly waiting: (() => void)[] = [];
   private running = 0;
   constructor(private store:PreferenceStore,private readonly deps = {localOrigin,githubPulls,now:Date.now},
-    private readonly mergeApi=githubMergeApi(args=>run("gh",args)), private readonly lookupLifecycle=githubLifecycle) {}
+    private readonly mergeApi=githubMergeApi(args=>run("gh",args)), private readonly lookupLifecycle=githubLifecycle,
+    private readonly actionApi=githubPullActionApi(args=>run("gh",args))) {}
 
   private async limited<T>(task:()=>Promise<T>):Promise<T> {
     if (this.running >= 3) await new Promise<void>(resolve=>this.waiting.push(resolve));
@@ -121,10 +125,12 @@ export class ProjectPullRequests {
   }
 
   register(server:PluginServerContext,onInvalidated?:()=>void,notifications?:MergeNotifications) {
-    const merges = new PullMerges(this.mergeApi, this.deps.now, repo => {
+    const invalidate = (repo:string) => {
       this.sources.delete(repo);
       onInvalidated?.();
-    }, entry => {
+    };
+    const actions = new PullActions(this.actionApi, this.deps.now, invalidate);
+    const merges = new PullMerges(this.mergeApi, this.deps.now, invalidate, entry => {
       const {repo, number, status, mergeSha} = entry.pullMerge;
       const key = mergeHistoryKey(repo,number);
       this.store.change(scope => {
@@ -143,6 +149,8 @@ export class ProjectPullRequests {
       return merges.confirm(input,()=>this.mergeScope(paseo,input),notifications && owner
         ? entry => notifications.confirmed(paseo,entry,owner) : undefined);
     });
+    server.handle(previewPullRequestAction,(input,{paseo})=>actions.preview(input,()=>this.mergeScope(paseo,input)));
+    server.handle(confirmPullRequestAction,(input,{paseo})=>actions.confirm(input,()=>this.mergeScope(paseo,input)));
     server.handle(setProjectRepository,async input=>{
       this.store.change(s=>{
         if (!s.projects.includes(input.projectId)) throw Error("관리할 프로젝트를 먼저 선택하세요.");
