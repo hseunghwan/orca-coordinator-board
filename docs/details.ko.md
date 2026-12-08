@@ -1,4 +1,4 @@
-# Orca Coordinator Board: 상세 동작 노트
+# Coordinator Board for Orca: 상세 동작 노트
 
 영어 README에서 줄인 상세 동작, 코디네이터 운영, 전송 규칙, 실기에서 확인한 Orca 동작을 그대로 둔 문서다. 사용자 안내 요약은 [README](../README.md)와 [한국어 README](../README.ko.md)에 있다.
 
