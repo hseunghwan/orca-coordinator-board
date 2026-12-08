@@ -1,8 +1,8 @@
 {
   "manifestVersion": 2,
   "id": "coordinator-board",
-  "name": "Coordinator Board",
-  "version": "0.13.1",
+  "name": "Orca Coordinator Board",
+  "version": "0.13.2",
   "description": "Group agent sessions by project and answer the ones waiting for you, from a sidebar panel or a full-width dashboard tab.",
   "author": {
     "name": "hseunghwan",
@@ -14,7 +14,7 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.webp",
-    "alt": "Coordinator Board: a focus view of one pending decision above a matrix of projects and session states."
+    "alt": "Orca Coordinator Board: a focus view of one pending decision above a matrix of projects and session states."
   },
   "screenshots": [
     { "path": "assets/screenshots/1-inbox-dark.webp", "alt": "Inbox view listing decisions by urgency with the selected decision open on the right.", "caption": "Inbox: every session waiting on you, most urgent first", "theme": "dark" },
@@ -42,7 +42,7 @@
     "panels": [
       {
         "id": "coordinator-board",
-        "title": "Coordinator Board",
+        "title": "Orca Coordinator Board",
         "icon": "blocks",
         "entry": "src/panel.tsx",
         "ui": "components"
@@ -51,7 +51,7 @@
     "customEditors": [
       {
         "id": "dashboard",
-        "title": "Coordinator Board",
+        "title": "Orca Coordinator Board",
         "extensions": [
           ".coordinator-board"
         ],
@@ -62,7 +62,7 @@
     "commands": [
       {
         "id": "open-dashboard",
-        "title": "Coordinator Board: Open dashboard"
+        "title": "Orca Coordinator Board: Open dashboard"
       }
     ],
     "statusBarItems": [
@@ -70,7 +70,7 @@
         "id": "waiting",
         "text": "Board",
         "icon": "blocks",
-        "tooltip": "Coordinator Board",
+        "tooltip": "Orca Coordinator Board",
         "command": "open-dashboard"
       }
     ],

@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/icon.png" width="112" alt="Coordinator Board アイコン">
+<img src="assets/icon.png" width="112" alt="Orca Coordinator Board アイコン">
 
-# Coordinator Board
+# Orca Coordinator Board
 
 **あなたを待っているエージェントセッションを、ひとつの場所に。**<br>
 [Orca](https://github.com/stablyai/orca) のエージェントセッションをプロジェクトごとにまとめ、人の判断が必要なもの(質問、権限リクエスト、マージできる PR)をひとつのボードに集めて、その場で返答できるようにする Orca プラグインです。
@@ -14,13 +14,13 @@
 
 [English](README.md) · [한국어](README.ko.md) · **日本語** · [简体中文](README.zh-CN.md)
 
-<img src="https://github.com/hseunghwan/orca-coordinator-board/releases/download/v0.7.2/demo.gif" width="860" alt="デモ: Coordinator Board で保留中の判断に返答する様子">
+<img src="https://github.com/hseunghwan/orca-coordinator-board/releases/download/v0.7.2/demo.gif" width="860" alt="デモ: Orca Coordinator Board で保留中の判断に返答する様子">
 
 </div>
 
 ## なぜ作ったか
 
-コーディングエージェントを 5 つ、10 と同時に動かすと、ボトルネックは人になります。ひとつは質問し、ひとつは権限を待ち、ひとつは 1 時間前に PR を開いたまま。それぞれが別のターミナルやチャットタブにいます。Coordinator Board はそれらをすべて見守り、人が決めるべきことを順番にひとつのリストへ並べます。タブを探し回らず、上から順に返答するだけです。
+コーディングエージェントを 5 つ、10 と同時に動かすと、ボトルネックは人になります。ひとつは質問し、ひとつは権限を待ち、ひとつは 1 時間前に PR を開いたまま。それぞれが別のターミナルやチャットタブにいます。Orca Coordinator Board はそれらをすべて見守り、人が決めるべきことを順番にひとつのリストへ並べます。タブを探し回らず、上から順に返答するだけです。
 
 ## 機能
 
@@ -50,7 +50,7 @@
 
 Orca 1.4.259 以降が必要です。
 
-**プラグイン一覧から:** Orca で **Settings → Plugins** を開き、コミュニティカタログから **Coordinator Board** を探してインストールします。掲載ページ: [orca.dev/plugins](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
+**プラグイン一覧から:** Orca で **Settings → Plugins** を開き、コミュニティカタログから **Orca Coordinator Board** を探してインストールします。掲載ページ: [orca.dev/plugins](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
 
 **コマンドラインから:**
 
@@ -60,7 +60,7 @@ orca plugin install hseunghwan/orca-coordinator-board
 
 コードを実行するプラグイン(trusted worker)なので、Orca は要求する権限の一覧と `--approve <fingerprint>` 付きのコマンドを表示します。一覧を読んで、ご自身で承認してください。
 
-その後、右サイドバーの **Coordinator Board** パネルかステータスバーの **Board** をクリックし、見守るプロジェクトを選びます。PR はこのコンピューターでログイン済みの `gh` CLI で読み込みます。ない場合は PR 欄だけが空になります。
+その後、右サイドバーの **Orca Coordinator Board** パネルかステータスバーの **Board** をクリックし、見守るプロジェクトを選びます。PR はこのコンピューターでログイン済みの `gh` CLI で読み込みます。ない場合は PR 欄だけが空になります。
 
 ### 要求する権限
 
@@ -77,7 +77,7 @@ orca plugin install hseunghwan/orca-coordinator-board
 
 ## 仕組み
 
-- **表示される場所。** ステータスバーの件数、全幅のダッシュボードタブ(コマンドパレット: `Coordinator Board: Open dashboard`)、右サイドバーパネル。
+- **表示される場所。** ステータスバーの件数、全幅のダッシュボードタブ(コマンドパレット: `Orca Coordinator Board: Open dashboard`)、右サイドバーパネル。
 - **ダッシュボードタブ。** Orca プラグインは自分でエディタータブを開けないため、ダッシュボードは `.coordinator-board` ファイル用のカスタムエディターです。開くと、フォーカス中のワークスペースに `.coordinator-board/board.coordinator-board` を書きます(`.git/info/exclude` で隠し、`.gitignore` は作りません)。ファイルにはデータがなく、内容はすべてワーカーが読み込みます。
 - **データ。** 選んだプロジェクト、コーディネーター、メモ、返答の受領記録は `~/.orca-coordinator-board/` に、Paseo 版と同じ形式で保存します。
 - **コーディネーター。** 専用のフォルダープロジェクト(「Coordinator home」)で `orca agent launch` により起動します。起動記録を先に書くため、応答が途切れても再確認するだけで二重に起動しません。ワーカーには推奨の権限モードを使い、バイパスモードは与えません。

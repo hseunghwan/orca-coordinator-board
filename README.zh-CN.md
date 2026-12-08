@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/icon.png" width="112" alt="Coordinator Board 图标">
+<img src="assets/icon.png" width="112" alt="Orca Coordinator Board 图标">
 
-# Coordinator Board
+# Orca Coordinator Board
 
 **所有在等你的智能体会话，集中在一处。**<br>
 一个 [Orca](https://github.com/stablyai/orca) 插件：按项目归集你的智能体会话，把需要人来处理的事项（提问、权限请求、可合并的 PR）放到同一块看板上，并让你在原地直接回复。
@@ -14,13 +14,13 @@
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · **简体中文**
 
-<img src="https://github.com/hseunghwan/orca-coordinator-board/releases/download/v0.7.2/demo.gif" width="860" alt="演示：在 Coordinator Board 中回复待处理的决策">
+<img src="https://github.com/hseunghwan/orca-coordinator-board/releases/download/v0.7.2/demo.gif" width="860" alt="演示：在 Orca Coordinator Board 中回复待处理的决策">
 
 </div>
 
 ## 为什么做它
 
-同时运行五个、十个编码智能体时，瓶颈就变成了你自己：一个在提问，一个在等权限，一个一小时前就开了 PR。它们分散在各自的终端或聊天标签页里。Coordinator Board 会盯着所有会话，把需要人来决定的事按顺序放进一个列表。你不用再翻找标签页，按顺序逐条回复即可。
+同时运行五个、十个编码智能体时，瓶颈就变成了你自己：一个在提问，一个在等权限，一个一小时前就开了 PR。它们分散在各自的终端或聊天标签页里。Orca Coordinator Board 会盯着所有会话，把需要人来决定的事按顺序放进一个列表。你不用再翻找标签页，按顺序逐条回复即可。
 
 ## 功能
 
@@ -50,7 +50,7 @@
 
 需要 Orca 1.4.259 或更高版本。
 
-**从插件目录安装：** 在 Orca 中打开 **Settings → Plugins**，在社区目录中找到 **Coordinator Board** 并安装。目录页面：[orca.dev/plugins](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
+**从插件目录安装：** 在 Orca 中打开 **Settings → Plugins**，在社区目录中找到 **Orca Coordinator Board** 并安装。目录页面：[orca.dev/plugins](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
 
 **通过命令行安装：**
 
@@ -60,7 +60,7 @@ orca plugin install hseunghwan/orca-coordinator-board
 
 该插件会运行代码（trusted worker），因此 Orca 会列出它请求的权限，以及一条带 `--approve <fingerprint>` 的命令。请阅读列表后自行批准。
 
-之后点击右侧边栏的 **Coordinator Board** 面板或状态栏的 **Board**，选择要关注的项目。PR 通过本机已登录的 `gh` CLI 读取；没有它时，只有 PR 区域为空。
+之后点击右侧边栏的 **Orca Coordinator Board** 面板或状态栏的 **Board**，选择要关注的项目。PR 通过本机已登录的 `gh` CLI 读取；没有它时，只有 PR 区域为空。
 
 ### 请求的权限
 
@@ -77,7 +77,7 @@ orca plugin install hseunghwan/orca-coordinator-board
 
 ## 工作原理
 
-- **出现的位置。** 状态栏计数、全宽看板标签页（命令面板：`Coordinator Board: Open dashboard`）以及右侧边栏面板。
+- **出现的位置。** 状态栏计数、全宽看板标签页（命令面板：`Orca Coordinator Board: Open dashboard`）以及右侧边栏面板。
 - **看板标签页。** Orca 插件无法自行打开编辑器标签页，因此看板是 `.coordinator-board` 文件的自定义编辑器。打开时会在当前工作区写入 `.coordinator-board/board.coordinator-board`（通过 `.git/info/exclude` 隐藏，不会新建 `.gitignore`）。该文件不含数据，所有内容都由 worker 读取。
 - **数据。** 所选项目、协调者、备注和回复回执保存在 `~/.orca-coordinator-board/`，格式与 Paseo 版相同。
 - **协调者。** 在专用的文件夹项目（“Coordinator home”）中通过 `orca agent launch` 启动。系统会先写入启动记录，因此即使响应中断也只会重新确认，不会重复启动。工作智能体使用推荐的权限模式，绝不使用绕过模式。
