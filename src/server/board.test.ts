@@ -76,3 +76,17 @@ test('the coordinator must be a managed session, and leaving its project release
   expect(await request('board.readiness')).toMatchObject({ configured: false, coordinator: null })
   await expect(request('board.scope', { kind: 'project', projectId: 'nope', enabled: true })).rejects.toThrow('프로젝트를 찾을 수 없습니다')
 })
+
+test('the last served board is kept for a rebuilt dashboard tab, and dropped when the project scope changes', async () => {
+  const { request } = board()
+  expect(await request('board.last-view')).toEqual({ snapshot: null, bots: null, at: null })
+  await request('board.scope', { kind: 'project', projectId: APP, enabled: true })
+  const snap = await request('board.snapshot', { fresh: true })
+  const bots = await request('board.bot-sessions')
+  const last = await request('board.last-view')
+  expect(last.snapshot).toEqual(snap)
+  expect(last.bots).toEqual(bots.sessions)
+  expect(typeof last.at).toBe('number')
+  await request('board.scope', { kind: 'project', projectId: APP, enabled: false })
+  expect(await request('board.last-view')).toEqual({ snapshot: null, bots: null, at: null })
+})

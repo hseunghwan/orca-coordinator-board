@@ -1,6 +1,8 @@
 /** @jsxImportSource react */
 // Paseo's HostBoard (index.client.tsx) on Orca: one snapshot from the worker, read on mount, on the
 // worker's change signal and every 30 s. A response older than the newest request is dropped.
+// Orca rebuilds the tab's frame when the person comes back to it, so the board the worker last served
+// (board.last-view) is drawn first and the fresh read replaces it.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { z } from "zod";
 import { projectIconSources } from "../paseo/client/project-icon";
@@ -10,7 +12,7 @@ import { boardReadiness, type BoardReadiness } from "../paseo/shared/readiness";
 import { BoardView } from "./board";
 import { EditNote, NoteEditor } from "./note-editor";
 import { call, openSession } from "./rpc";
-import { boardBotSessions, boardWorkItems } from "../contract";
+import { boardBotSessions, boardLastView, boardWorkItems } from "../contract";
 import type { BotSessions, WorkItems } from "./board-model";
 import { BotSessionsContext } from "./bot-sessions";
 import { WorkItemsContext } from "./work-items";
@@ -42,6 +44,7 @@ function HostBoard() {
   const latest = useRef(0);
   const pending = useRef(false);
   const active = useRef(false);
+  const landed = useRef(false);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [work, setWork] = useState<WorkItems>(new Map());
   const [bots, setBots] = useState<BotSessions>(new Map());
@@ -68,6 +71,7 @@ function HostBoard() {
         setBots(new Map(Object.entries(managed?.sessions ?? {})));
         setError(null);
         setUpdatedAt(new Date());
+        landed.current = true;
       }
     } catch (e) {
       if (active.current && request === latest.current) setError(message(e));
@@ -83,6 +87,14 @@ function HostBoard() {
     active.current = true;
     void refresh("changed");
     const initial = latest.current;
+    // An older worker without board.last-view, or nothing served yet, leaves the board to the fresh read.
+    void Promise.all([call(boardLastView, {}), call(boardWorkItems, {}).catch(() => null)]).then(([last, tracked]) => {
+      if (!active.current || landed.current || !last.snapshot) return;
+      setSnapshot(last.snapshot);
+      if (tracked) setWork(new Map(Object.entries(tracked.items)));
+      if (last.bots) setBots(new Map(Object.entries(last.bots)));
+      if (last.at !== null) setUpdatedAt(new Date(last.at));
+    }).catch(() => {});
     void call(boardReadiness, {}).then(value => {
       if (active.current && latest.current === initial) setReadiness(value);
     }).catch(() => {});
