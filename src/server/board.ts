@@ -37,7 +37,7 @@ import { NotSent, TrackedDecisionStore } from "./tracked-decisions";
 import { photoFiles } from "./photo-files";
 import { ProjectIcons } from "./project-icons";
 import { HostWatch } from "./hosts";
-import { boardBotSessions, boardHosts, boardWorkItems, boardWorkSettings, focusCards as boardFocusCards, setWorkSettings } from "../contract";
+import { boardBotSessions, boardHosts, boardLastView, boardWorkItems, boardWorkSettings, focusCards as boardFocusCards, setWorkSettings } from "../contract";
 import { coordinatorAddress, publishCoordinatorAddress } from "./coordinator-address";
 import { escalationQuestion, WorkItemStore, workItemView, type WorkEvent } from "./work-items";
 import { verifyTool, WorkNotices } from "./work-notices";
@@ -81,12 +81,15 @@ export function contribute(server: PluginServerContext, fleet: Fleet, dataDir: s
   registerSessionLinks(server, prefs);
   const hosts = new HostWatch(fleet.cli, () => fleet.view());
   server.handle(boardHosts, () => hosts.read(host.t()));
+  let lastBots: Record<string, string> | null = null;
   server.handle(boardBotSessions, async () => {
     const world = await fleet.view();
-    return { sessions: Object.fromEntries([...world.sessions.values()].flatMap(session => {
+    const sessions = Object.fromEntries([...world.sessions.values()].flatMap(session => {
       const bot = world.workspaces.get(session.worktree)?.bot;
       return bot ? [[session.id, bot]] : [];
-    })) };
+    }));
+    lastBots = sessions;
+    return { sessions };
   });
   const workers = new WorkerJournal(join(dataDir, "workers.json"));
   const notices = new WorkNotices(items, fleet, () => prefs.read().coordinator);
@@ -252,10 +255,13 @@ export function contribute(server: PluginServerContext, fleet: Fleet, dataDir: s
     }
     return { choices, sessions, evidence, coordinatorRow, ownCard };
   }
-  const reads = new SnapshotReads<Awaited<ReturnType<typeof buildSnapshot>>>(() => {
+  const snapshotScope = () => {
     const { projects, sessionLinks, coordinator, projectRepositories } = prefs.read();
     return JSON.stringify([projects, sessionLinks, coordinator, projectRepositories]);
-  }, decisionCount);
+  };
+  const reads = new SnapshotReads<Awaited<ReturnType<typeof buildSnapshot>>>(snapshotScope, decisionCount);
+  /** The board last served (board.last-view), for a rebuilt dashboard tab to draw before its fresh read lands. */
+  let lastSnapshot: { scope: string; value: Awaited<ReturnType<typeof buildSnapshot>>; at: number } | undefined;
   const invalidateCount = () => reads.invalidate();
   /**
    * A session that left Orca takes its board records with it: the coordinator's judgment, the card's note and the
@@ -364,7 +370,14 @@ export function contribute(server: PluginServerContext, fleet: Fleet, dataDir: s
   }
   server.handle(boardSnapshot, (input, { paseo }) => {
     if (input.fresh) fleet.invalidate();
-    return reads.read(() => buildSnapshot(paseo), input.fresh);
+    return reads.read(() => buildSnapshot(paseo), input.fresh).then(value => {
+      lastSnapshot = { scope: snapshotScope(), value, at: Date.now() };
+      return value;
+    });
+  });
+  server.handle(boardLastView, async () => {
+    const last = lastSnapshot?.scope === snapshotScope() ? lastSnapshot : undefined;
+    return { snapshot: last?.value ?? null, bots: last ? lastBots : null, at: last?.at ?? null };
   });
   // Parsed as the dashboard parses board.snapshot, so both rank the same rows.
   server.handle(boardFocusCards, async (_input, { paseo }) =>

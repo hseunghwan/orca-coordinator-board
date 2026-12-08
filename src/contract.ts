@@ -4,6 +4,7 @@ import { defineRpc } from "./paseo/plugin-shim";
 import { workspaceChoiceSchema } from "./paseo/shared/dispatch";
 import { operationState, setupCoordinator } from "./paseo/shared/operations";
 import { repositorySlug } from "./paseo/shared/prs";
+import { boardSnapshot } from "./paseo/shared/contract";
 
 /** A terminal session is focused, a chat session's workspace is opened. */
 export const openSession = defineRpc({
@@ -42,6 +43,17 @@ export const boardBotSessions = defineRpc({
   name: "board.bot-sessions",
   input: z.strictObject({}),
   output: z.object({ sessions: z.record(z.string(), z.string()) }),
+});
+
+/**
+ * The board the worker last served, so a dashboard tab that Orca rebuilt (the person left the tab and came back)
+ * shows it at once while the fresh read runs. Kept in the worker's memory only, and only for the current project
+ * scope; null before the first read or after the scope changed.
+ */
+export const boardLastView = defineRpc({
+  name: "board.last-view",
+  input: z.strictObject({}),
+  output: z.object({ snapshot: boardSnapshot.output.nullable(), bots: boardBotSessions.output.shape.sessions.nullable(), at: z.number().nullable() }),
 });
 
 /** The sidebar's focus queue: the dashboard's decision rows in Focus order, each drawn as one card the panel can answer. */
