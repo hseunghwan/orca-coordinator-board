@@ -260,7 +260,11 @@ export function contribute(server: PluginServerContext, fleet: Fleet, dataDir: s
     return JSON.stringify([projects, sessionLinks, coordinator, projectRepositories]);
   };
   const reads = new SnapshotReads<Awaited<ReturnType<typeof buildSnapshot>>>(snapshotScope, decisionCount);
-  /** The board last served (board.last-view), for a rebuilt dashboard tab to draw before its fresh read lands. */
+  /**
+   * The board last served (board.last-view), for a rebuilt dashboard tab to draw before its fresh read lands.
+   * SnapshotReads keeps only a count after a read, but this keeps the full snapshot on purpose: it stays in the
+   * worker's memory, is served only for the same project scope, and every tab replaces it with its own fresh read.
+   */
   let lastSnapshot: { scope: string; value: Awaited<ReturnType<typeof buildSnapshot>>; at: number } | undefined;
   const invalidateCount = () => reads.invalidate();
   /**
