@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/icon.png" width="112" alt="Coordinator Board icon">
+<img src="assets/icon.png" width="112" alt="Orca Coordinator Board icon">
 
-# Coordinator Board
+# Orca Coordinator Board
 
 **Every agent session that is waiting on you, in one place.**<br>
 An [Orca](https://github.com/stablyai/orca) plugin that groups your agent sessions by project and lifts the ones that need a human (a question, a permission, a pull request ready to merge) onto a single board you can answer from.
@@ -14,13 +14,13 @@ An [Orca](https://github.com/stablyai/orca) plugin that groups your agent sessio
 
 **English** · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-<img src="https://github.com/hseunghwan/orca-coordinator-board/releases/download/v0.7.2/demo.gif" width="860" alt="Demo: answering pending agent decisions from the Coordinator Board">
+<img src="https://github.com/hseunghwan/orca-coordinator-board/releases/download/v0.7.2/demo.gif" width="860" alt="Demo: answering pending agent decisions from the Orca Coordinator Board">
 
 </div>
 
 ## Why
 
-Run five or ten coding agents at once and the bottleneck becomes you: one is asking a question, one needs a permission, one opened a PR an hour ago. Each lives in its own terminal or chat tab. Coordinator Board watches all of them and puts every decision that needs a person in one ordered list, so you answer them in a row instead of hunting through tabs.
+Run five or ten coding agents at once and the bottleneck becomes you: one is asking a question, one needs a permission, one opened a PR an hour ago. Each lives in its own terminal or chat tab. Orca Coordinator Board watches all of them and puts every decision that needs a person in one ordered list, so you answer them in a row instead of hunting through tabs.
 
 ## Features
 
@@ -50,7 +50,7 @@ Run five or ten coding agents at once and the bottleneck becomes you: one is ask
 
 Requires Orca 1.4.259 or later.
 
-**From the plugin directory:** open Orca → **Settings → Plugins**, find **Coordinator Board** in the community catalog and install it. See its [directory page](https://orca.dev/plugins/hseunghwan/orca-coordinator-board).
+**From the plugin directory:** open Orca → **Settings → Plugins**, find **Orca Coordinator Board** in the community catalog and install it. See its [directory page](https://orca.dev/plugins/hseunghwan/orca-coordinator-board).
 
 **From the command line:**
 
@@ -60,7 +60,7 @@ orca plugin install hseunghwan/orca-coordinator-board
 
 This plugin runs code (a trusted worker), so Orca shows the access it asks for and a command with `--approve <fingerprint>`. Read the list and approve it yourself.
 
-Then open the **Coordinator Board** panel in the right sidebar (or click **Board** in the status bar) and pick the projects to watch. Pull requests are read with the `gh` CLI signed in on this computer; without it, only the PR section stays empty.
+Then open the **Orca Coordinator Board** panel in the right sidebar (or click **Board** in the status bar) and pick the projects to watch. Pull requests are read with the `gh` CLI signed in on this computer; without it, only the PR section stays empty.
 
 ### Access it asks for
 
@@ -77,7 +77,7 @@ Then open the **Coordinator Board** panel in the right sidebar (or click **Board
 
 ## How it works
 
-- **Where it shows up.** A status bar count, a full-width dashboard tab (command palette: `Coordinator Board: Open dashboard`) and a right sidebar panel.
+- **Where it shows up.** A status bar count, a full-width dashboard tab (command palette: `Orca Coordinator Board: Open dashboard`) and a right sidebar panel.
 - **Dashboard tab.** Orca plugins cannot open an editor tab on their own, so the dashboard is a custom editor for `.coordinator-board` files. Opening it writes `.coordinator-board/board.coordinator-board` in the focused workspace (hidden through `.git/info/exclude`, never a new `.gitignore`). The file holds no data; the worker reads everything.
 - **Data.** Selected projects, the coordinator, notes and reply receipts live in `~/.orca-coordinator-board/`, in the same file format as the Paseo version.
 - **Coordinator.** Started with `orca agent launch` in a dedicated "Coordinator home" folder project. A launch record is written first, so a lost response is only re-checked, never launched twice. Workers get the recommended permission modes, never a bypass mode.
