@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/icon.png" width="112" alt="Orca Coordinator Board 아이콘">
+<img src="assets/icon.png" width="112" alt="Coordinator Board for Orca 아이콘">
 
-# Orca Coordinator Board
+# Coordinator Board for Orca
 
 **나를 기다리는 에이전트 세션을 한곳에.**<br>
 [Orca](https://github.com/stablyai/orca) 에이전트 세션을 프로젝트별로 모으고, 사람이 답하거나 승인해야 할 세션(질문, 권한 요청, 병합할 PR)을 보드 하나에 올려 그 자리에서 답하게 하는 Orca 플러그인입니다.
@@ -14,13 +14,13 @@
 
 [English](README.md) · **한국어** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-<img src="https://github.com/hseunghwan/orca-coordinator-board/releases/download/v0.7.2/demo.gif" width="860" alt="데모: Orca Coordinator Board에서 대기 중인 결정에 답하는 모습">
+<img src="https://github.com/hseunghwan/orca-coordinator-board/releases/download/v0.7.2/demo.gif" width="860" alt="데모: Coordinator Board for Orca에서 대기 중인 결정에 답하는 모습">
 
 </div>
 
 ## 왜 만들었나
 
-코딩 에이전트를 열 개쯤 함께 돌리면 병목은 사람이 됩니다. 하나는 질문을 하고, 하나는 권한을 기다리고, 하나는 한 시간 전에 PR을 열어 두었습니다. 모두 각자의 터미널이나 채팅 탭에 있습니다. Orca Coordinator Board는 이 세션을 모두 지켜보다가 사람이 정해야 할 일을 순서대로 한 목록에 올립니다. 탭을 뒤지지 않고 차례로 답하면 됩니다.
+코딩 에이전트를 열 개쯤 함께 돌리면 병목은 사람이 됩니다. 하나는 질문을 하고, 하나는 권한을 기다리고, 하나는 한 시간 전에 PR을 열어 두었습니다. 모두 각자의 터미널이나 채팅 탭에 있습니다. Coordinator Board for Orca는 이 세션을 모두 지켜보다가 사람이 정해야 할 일을 순서대로 한 목록에 올립니다. 탭을 뒤지지 않고 차례로 답하면 됩니다.
 
 ## 기능
 
@@ -50,7 +50,7 @@
 
 Orca 1.4.259 이상이 필요합니다.
 
-**플러그인 목록에서:** Orca에서 **Settings → Plugins**를 열고, 커뮤니티 카탈로그에서 **Orca Coordinator Board**를 찾아 설치합니다. 목록 페이지: [orca.dev/plugins](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
+**플러그인 목록에서:** Orca에서 **Settings → Plugins**를 열고, 커뮤니티 카탈로그에서 **Coordinator Board for Orca**를 찾아 설치합니다. 목록 페이지: [orca.dev/plugins](https://orca.dev/plugins/hseunghwan/orca-coordinator-board)
 
 **명령줄에서:**
 
@@ -60,7 +60,7 @@ orca plugin install hseunghwan/orca-coordinator-board
 
 코드를 실행하는 플러그인(trusted worker)이라 Orca가 요청 권한 목록과 `--approve <fingerprint>`가 붙은 명령을 보여 줍니다. 목록을 읽고 직접 승인합니다.
 
-그다음 오른쪽 사이드바의 **Orca Coordinator Board** 패널이나 상태바의 **Board**를 눌러 지켜볼 프로젝트를 고릅니다. PR 목록은 이 컴퓨터에 로그인된 `gh` CLI로 읽습니다. 없으면 PR 영역만 비어 보입니다.
+그다음 오른쪽 사이드바의 **Coordinator Board** 패널이나 상태바의 **Board**를 눌러 지켜볼 프로젝트를 고릅니다. PR 목록은 이 컴퓨터에 로그인된 `gh` CLI로 읽습니다. 없으면 PR 영역만 비어 보입니다.
 
 ### 요청하는 권한
 
@@ -77,7 +77,7 @@ orca plugin install hseunghwan/orca-coordinator-board
 
 ## 동작 방식
 
-- **나오는 곳.** 상태바의 결정 수, 전체 폭 대시보드 탭(명령 팔레트: `Orca Coordinator Board: Open dashboard`), 오른쪽 사이드바 패널.
+- **나오는 곳.** 상태바의 결정 수, 전체 폭 대시보드 탭(명령 팔레트: `Coordinator Board: Open dashboard`), 오른쪽 사이드바 패널.
 - **대시보드 탭.** Orca 플러그인은 편집 탭을 직접 열 수 없어서, 대시보드는 `.coordinator-board` 파일 전용 에디터입니다. 열면 지금 워크스페이스에 `.coordinator-board/board.coordinator-board`를 씁니다. 이 파일은 `.git/info/exclude`로 숨기고 `.gitignore`는 만들지 않습니다. 파일에는 데이터가 없고 내용은 모두 워커가 읽습니다.
 - **데이터.** 고른 프로젝트, 코디네이터, 메모, 답장 영수증은 `~/.orca-coordinator-board/`에 Paseo판과 같은 파일 형식으로 둡니다.
 - **코디네이터.** 전용 폴더 프로젝트("코디네이터 운영")에서 `orca agent launch`로 띄웁니다. 실행 기록을 먼저 쓰므로 응답이 끊겨도 다시 확인만 하고 두 번 띄우지 않습니다. 작업자는 추천 권한 모드로 띄우고 우회 모드는 주지 않습니다.
